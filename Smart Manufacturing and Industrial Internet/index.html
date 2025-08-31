@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>工业智联 - 智能设备监控与维护平台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/moment@2.29.4/moment.min.js"></script>
+    
+    <!-- 配置Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#0078D7',
+                        secondary: '#39B54A',
+                        warning: '#FFB900',
+                        danger: '#E51400',
+                        dark: '#1A1A1A',
+                        'dark-light': '#2D2D2D',
+                        'gray-medium': '#8A8F98'
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .card-hover {
+                transition: all 0.3s ease;
+            }
+            .card-hover:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            }
+            .status-indicator {
+                width: 10px;
+                height: 10px;
+                border-radius: 50%;
+                display: inline-block;
+            }
+            .gauge-container {
+                position: relative;
+                width: 100%;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body class="font-inter bg-gray-50 text-dark overflow-x-hidden">
+    <!-- 顶部导航栏 -->
+    <header class="bg-white shadow-sm fixed w-full top-0 z-50 transition-all duration-300">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-between h-16">
+                <!-- 品牌标识 -->
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center">
+                        <div class="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-white">
+                            <i class="fa fa-industry text-xl"></i>
+                        </div>
+                        <span class="ml-3 text-xl font-bold text-primary">工业智联</span>
+                    </div>
+                    
+                    <!-- 导航链接 - 桌面版 -->
+                    <nav class="hidden md:ml-10 md:flex md:space-x-8">
+                        <a href="#dashboard" class="text-primary border-b-2 border-primary px-1 pt-1 font-medium">仪表盘</a>
+                        <a href="#equipment" class="text-gray-medium hover:text-primary px-1 pt-1 font-medium transition-colors">设备管理</a>
+                        <a href="#maintenance" class="text-gray-medium hover:text-primary px-1 pt-1 font-medium transition-colors">维护计划</a>
+                        <a href="#analytics" class="text-gray-medium hover:text-primary px-1 pt-1 font-medium transition-colors">数据分析</a>
+                    </nav>
+                </div>
+                
+                <!-- 右侧工具栏 -->
+                <div class="flex items-center">
+                    <!-- 通知图标 -->
+                    <div class="relative mr-4">
+                        <button class="p-1 rounded-full text-gray-medium hover:text-primary hover:bg-gray-100 focus:outline-none transition-colors">
+                            <i class="fa fa-bell text-xl"></i>
+                            <span class="absolute top-0 right-0 inline-flex items-center justify-center w-5 h-5 text-xs font-bold text-white bg-danger rounded-full">3</span>
+                        </button>
+                    </div>
+                    
+                    <!-- 用户菜单 -->
+                    <div class="ml-3 relative">
+                        <div>
+                            <button class="flex items-center max-w-xs rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
+                                <img class="h-8 w-8 rounded-full" src="https://picsum.photos/id/1005/200/200" alt="用户头像">
+                                <span class="ml-2 hidden md:block">张工程师</span>
+                                <i class="fa fa-chevron-down ml-1 text-xs hidden md:block"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- 移动端菜单按钮 -->
+                    <button type="button" class="ml-4 md:hidden inline-flex items-center justify-center p-2 rounded-md text-gray-medium hover:text-primary hover:bg-gray-100 focus:outline-none">
+                        <i class="fa fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="container mx-auto px-4 pt-24 pb-16">
+        <!-- 页面标题和时间筛选 -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between mb-8">
+            <div>
+                <h1 class="text-[clamp(1.5rem,3vw,2rem)] font-bold">设备监控仪表盘</h1>
+                <p class="text-gray-medium mt-1">实时监控生产设备状态与性能指标</p>
+            </div>
+            <div class="mt-4 md:mt-0 flex items-center space-x-3">
+                <div class="text-sm text-gray-medium">
+                    最后更新: <span id="last-update">刚刚</span>
+                </div>
+                <button class="bg-primary text-white px-4 py-2 rounded-lg flex items-center hover:bg-primary/90 transition-colors">
+                    <i class="fa fa-refresh mr-2"></i>
+                    <span>刷新数据</span>
+                </button>
+            </div>
+        </div>
+        
+        <!-- 生产概览卡片 -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- 设备总数 -->
+            <div class="bg-white rounded-xl p-6 shadow card-hover">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-gray-medium text-sm">设备总数</p>
+                        <h3 class="text-3xl font-bold mt-2 mb-1">42</h3>
+                        <p class="text-xs text-gray-medium">运行中: 38台, 维护中: 4台</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                        <i class="fa fa-cogs text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 生产效率 -->
+            <div class="bg-white rounded-xl p-6 shadow card-hover">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-gray-medium text-sm">整体设备效率 (OEE)</p>
+                        <h3 class="text-3xl font-bold mt-2 mb-1">87.3%</h3>
+                        <p class="text-secondary text-xs flex items-center">
+                            <i class="fa fa-arrow-up mr-1"></i> 2.1% <span class="text-gray-medium ml-1">较昨日</span>
+                        </p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-secondary/10 flex items-center justify-center text-secondary">
+                        <i class="fa fa-tachometer text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 今日产量 -->
+            <div class="bg-white rounded-xl p-6 shadow card-hover">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-gray-medium text-sm">今日产量</p>
+                        <h3 class="text-3xl font-bold mt-2 mb-1">12,589</h3>
+                        <p class="text-secondary text-xs flex items-center">
+                            <i class="fa fa-arrow-up mr-1"></i> 5.3% <span class="text-gray-medium ml-1">较昨日</span>
+                        </p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-warning/10 flex items-center justify-center text-warning">
+                        <i class="fa fa-cube text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 待处理警报 -->
+            <div class="bg-white rounded-xl p-6 shadow card-hover">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-gray-medium text-sm">待处理警报</p>
+                        <h3 class="text-3xl font-bold mt-2 mb-1">3</h3>
+                        <p class="text-danger text-xs flex items-center">
+                            <i class="fa fa-exclamation-circle mr-1"></i> 1个紧急警报
+                        </p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-danger/10 flex items-center justify-center text-danger">
+                        <i class="fa fa-bell text-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 生产线状态和设备性能 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <!-- 生产线状态图 -->
+            <div class="lg:col-span-2 bg-white rounded-xl p-6 shadow">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="font-bold text-lg">生产线实时状态</h3>
+                    <div class="flex space-x-2">
+                        <button class="text-xs bg-primary text-white px-3 py-1 rounded-full">实时</button>
+                        <button class="text-xs bg-gray-100 text-gray-medium px-3 py-1 rounded-full hover:bg-gray-200 transition-colors">历史</button>
+                    </div>
+                </div>
+                
+                <!-- 生产线可视化 -->
+                <div class="relative border border-gray-200 rounded-lg p-4 h-80 bg-gray-50 overflow-hidden">
+                    <!-- 生产线图示 -->
+                    <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-[90%] h-[80%]">
+                        <!-- 生产线1 -->
+                        <div class="flex justify-between items-center h-1/3">
+                            <div class="flex flex-col items-center">
+                                <div class="w-16 h-16 bg-secondary/20 border-2 border-secondary rounded-lg flex items-center justify-center relative">
+                                    <span class="text-xs font-bold">CNC-01</span>
+                                    <span class="status-indicator bg-secondary absolute top-1 right-1"></span>
+                                </div>
+                                <span class="text-xs mt-1">运行中</span>
+                            </div>
+                            
+                            <div class="h-1 flex-1 mx-2 bg-gray-200 relative">
+                                <div class="absolute top-0 left-0 h-full w-3/4 bg-secondary"></div>
+                            </div>
+                            
+                            <div class="flex flex-col items-center">
+                                <div class="w-16 h-16 bg-secondary/20 border-2 border-secondary rounded-lg flex items-center justify-center relative">
+                                    <span class="text-xs font-bold">CNC-02</span>
+                                    <span class="status-indicator bg-secondary absolute top-1 right-1"></span>
+                                </div>
+                                <span class="text-xs mt-1">运行中</span>
+                            </div>
+                            
+                            <div class="h-1 flex-1 mx-2 bg-gray-200 relative">
+                                <div class="absolute top-0 left-0 h-full w-4/5 bg-secondary"></div>
+                            </div>
+                            
+                            <div class="flex flex-col items-center">
+                                <div class="w-16 h-16 bg-warning/20 border-2 border-warning rounded-lg flex items-center justify-center relative">
+                                    <span class="text-xs font-bold">检测-01</span>
+                                    <span class="status-indicator bg-warning absolute top-1 right-1"></span>
+                                </div>
+                                <span class="text-xs mt-1">低效率</span>
+                            </div>
+                        </div>
+                        
+                        <!-- 生产线2 -->
+                        <div class="flex justify-between items-center h-1/3">
+                            <div class="flex flex-col items-center">
+                                <div class="w-16 h-16 bg-secondary/20 border-2 border-secondary rounded-lg flex items-center justify-center relative">
+                                    <span class="text-xs font-bold">冲压-01</span>
+                                    <span class="status-indicator bg-secondary absolute top-1 right-1"></span>
+                                </div>
+                                <span class="text-xs mt-1">运行中</span>
+                            </div>
+                            
+                            <div class="h-1 flex-1 mx-2 bg-gray-200 relative">
+                                <div class="absolute top-0 left-0 h-full w-2/3 bg-secondary"></div>
+                            </div>
+                            
+                            <div class="flex flex-col items-center">
+                                <div class="w-16 h-16 bg-danger/20 border-2 border-danger rounded-lg flex items-center justify-center relative">
+                                    <span class="text-xs font-bold">冲压-02</span>
+                                    <span class="status-indicator bg-danger absolute top-1 right-1"></span>
+                                </div>
+                                <span class="text-xs mt-1">故障停机</span>
+                            </div>
+                            
+                            <div class="h-1 flex-1 mx-2 bg-gray-200"></div>
+                            
+                            <div class="flex flex-col items-center">
+                                <div class="w-16 h-16 bg-gray-200 border-2 border-gray-300 rounded-lg flex items-center justify-center relative">
+                                    <span class="text-xs font-bold">焊接-01</span>
+                                    <span class="status-indicator bg-gray-400 absolute top-1 right-1"></span>
+                                </div>
+                                <span class="text-xs mt-1">维护中</span>
+                            </div>
+                        </div>
+                        
+                        <!-- 生产线3 -->
+                        <div class="flex justify-between items-center h-1/3">
+                            <div class="flex flex-col items-center">
+                                <div class="w-16 h-16 bg-secondary/20 border-2 border-secondary rounded-lg flex items-center justify-center relative">
+                                    <span class="text-xs font-bold">组装-01</span>
+                                    <span class="status-indicator bg-secondary absolute top-1 right-1"></span>
+                                </div>
+                                <span class="text-xs mt-1">运行中</span>
+                            </div>
+                            
+                            <div class="h-1 flex-1 mx-2 bg-gray-200 relative">
+                                <div class="absolute top-0 left-0 h-full w-5/6 bg-secondary"></div>
+                            </div>
+                            
+                            <div class="flex flex-col items-center">
+                                <div class="w-16 h-16 bg-secondary/20 border-2 border-secondary rounded-lg flex items-center justify-center relative">
+                                    <span class="text-xs font-bold">组装-02</span>
+                                    <span class="status-indicator bg-secondary absolute top-1 right-1"></span>
+                                </div>
+                                <span class="text-xs mt-1">运行中</span>
+                            </div>
+                            
+                            <div class="h-1 flex-1 mx-2 bg-gray-200 relative">
+                                <div class="absolute top-0 left-0 h-full w-3/4 bg-secondary"></div>
+                            </div>
+                            
+                            <div class="flex flex-col items-center">
+                                <div class="w-16 h-16 bg-warning/20 border-2 border-warning rounded-lg flex items-center justify-center relative">
+                                    <span class="text-xs font-bold">包装-01</span>
+                                    <span class="status-indicator bg-warning absolute top-1 right-1"></span>
+                                </div>
+                                <span class="text-xs mt-1">低效率</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 设备性能指标 -->
+            <div class="bg-white rounded-xl p-6 shadow">
+                <h3 class="font-bold text-lg mb-6">关键设备性能</h3>
+                
+                <!-- 设备1: CNC-01 -->
+                <div class="mb-6">
+                    <div class="flex justify-between items-center mb-2">
+                        <div class="flex items-center">
+                            <span class="status-indicator bg-secondary mr-2"></span>
+                            <span class="font-medium">CNC-01</span>
+                        </div>
+                        <span class="text-sm font-bold">92%</span>
+                    </div>
+                    <div class="space-y-2">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span>负载率</span>
+                                <span>85%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-primary h-2 rounded-full" style="width: 85%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span>温度</span>
+                                <span>58°C</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-secondary h-2 rounded-full" style="width: 58%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span>振动</span>
+                                <span>32%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-secondary h-2 rounded-full" style="width: 32%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 设备2: 冲压-02 (故障) -->
+                <div class="mb-6">
+                    <div class="flex justify-between items-center mb-2">
+                        <div class="flex items-center">
+                            <span class="status-indicator bg-danger mr-2"></span>
+                            <span class="font-medium">冲压-02</span>
+                        </div>
+                        <span class="text-sm font-bold text-danger">0%</span>
+                    </div>
+                    <div class="space-y-2">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span>故障类型</span>
+                                <span class="text-danger">液压系统</span>
+                            </div>
+                            <div class="text-xs text-gray-medium bg-danger/10 p-2 rounded">
+                                检测到液压压力异常下降，可能是液压泵故障或管路泄漏
+                            </div>
+                        </div>
+                        <div class="flex justify-end mt-2">
+                            <button class="text-xs bg-primary text-white px-3 py-1 rounded-full">
+                                查看详情
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 设备3: 包装-01 (低效率) -->
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <div class="flex items-center">
+                            <span class="status-indicator bg-warning mr-2"></span>
+                            <span class="font-medium">包装-01</span>
+                        </div>
+                        <span class="text-sm font-bold">68%</span>
+                    </div>
+                    <div class="space-y-2">
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span>速度</span>
+                                <span>68%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-warning h-2 rounded-full" style="width: 68%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs mb-1">
+                                <span>预测维护</span>
+                                <span class="text-warning">1天后</span>
+                            </div>
+                            <div class="text-xs text-gray-medium bg-warning/10 p-2 rounded">
+                                传送带轴承磨损加剧，建议1天后进行预防性维护
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 警报和预测性维护 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- 最近警报 -->
+            <div class="bg-white rounded-xl p-6 shadow">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="font-bold text-lg">最近警报</h3>
+                    <a href="#" class="text-sm text-primary hover:underline">查看全部</a>
+                </div>
+                
+                <div class="space-y-4 max-h-80 overflow-y-auto pr-2">
+                    <!-- 警报1 -->
+                    <div class="border-l-4 border-danger p-3 bg-danger/5 rounded-r-lg">
+                        <div class="flex justify-between">
+                            <h4 class="font-medium">冲压-02 液压系统故障</h4>
+                            <span class="text-xs text-gray-medium">10分钟前</span>
+                        </div>
+                        <p class="text-sm text-gray-medium mt-1">液压压力异常下降至安全阈值以下</p>
+                        <div class="flex justify-end mt-2 space-x-2">
+                            <button class="text-xs bg-white border border-gray-200 px-3 py-1 rounded-full hover:bg-gray-50 transition-colors">
+                                忽略
+                            </button>
+                            <button class="text-xs bg-primary text-white px-3 py-1 rounded-full">
+                                处理
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- 警报2 -->
+                    <div class="border-l-4 border-warning p-3 bg-warning/5 rounded-r-lg">
+                        <div class="flex justify-between">
+                            <h4 class="font-medium">包装-01 效率下降</h4>
+                            <span class="text-xs text-gray-medium">1小时前</span>
+                        </div>
+                        <p class="text-sm text-gray-medium mt-1">运行速度低于标准值20%以上</p>
+                        <div class="flex justify-end mt-2 space-x-2">
+                            <button class="text-xs bg-white border border-gray-200 px-3 py-1 rounded-full hover:bg-gray-50 transition-colors">
+                                忽略
+                            </button>
+                            <button class="text-xs bg-primary text-white px-3 py-1 rounded-full">
+                                处理
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- 警报3 -->
+                    <div class="border-l-4 border-warning p-3 bg-warning/5 rounded-r-lg">
+                        <div class="flex justify-between">
+                            <h4 class="font-medium">检测-01 精度偏差</h4>
+                            <span class="text-xs text-gray-medium">3小时前</span>
+                        </div>
+                        <p class="text-sm text-gray-medium mt-1">检测精度超出允许误差范围</p>
+                        <div class="flex justify-end mt-2 space-x-2">
+                            <button class="text-xs bg-white border border-gray-200 px-3 py-1 rounded-full hover:bg-gray-50 transition-colors">
+                                忽略
+                            </button>
+                            <button class="text-xs bg-primary text-white px-3 py-1 rounded-full">
+                                处理
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- 警报4 -->
+                    <div class="border-l-4 border-primary p-3 bg-primary/5 rounded-r-lg">
+                        <div class="flex justify-between">
+                            <h4 class="font-medium">CNC-02 温度预警</h4>
+                            <span class="text-xs text-gray-medium">5小时前</span>
+                        </div>
+                        <p class="text-sm text-gray-medium mt-1">主轴温度接近上限，建议监控</p>
+                        <div class="flex justify-end mt-2 space-x-2">
+                            <button class="text-xs bg-white border border-gray-200 px-3 py-1 rounded-full hover:bg-gray-50 transition-colors">
+                                忽略
+                            </button>
+                            <button class="text-xs bg-primary text-white px-3 py-1 rounded-full">
+                                处理
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 预测性维护计划 -->
+            <div class="lg:col-span-2 bg-white rounded-xl p-6 shadow">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="font-bold text-lg">预测性维护计划</h3>
+                    <button class="bg-primary text-white px-4 py-2 rounded-lg text-sm flex items-center hover:bg-primary/90 transition-colors">
+                        <i class="fa fa-plus mr-2"></i>
+                        <span>添加计划</span>
+                    </button>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead>
+                            <tr>
+                                <th class="px-3 py-3 bg-gray-50 text-left text-xs font-medium text-gray-medium uppercase tracking-wider rounded-tl-lg">设备名称</th>
+                                <th class="px-3 py-3 bg-gray-50 text-left text-xs font-medium text-gray-medium uppercase tracking-wider">维护类型</th>
+                                <th class="px-3 py-3 bg-gray-50 text-left text-xs font-medium text-gray-medium uppercase tracking-wider">预测日期</th>
+                                <th class="px-3 py-3 bg-gray-50 text-left text-xs font-medium text-gray-medium uppercase tracking-wider">风险等级</th>
+                                <th class="px-3 py-3 bg-gray-50 text-left text-xs font-medium text-gray-medium uppercase tracking-wider">状态</th>
+                                <th class="px-3 py-3 bg-gray-50 text-right text-xs font-medium text-gray-medium uppercase tracking-wider rounded-tr-lg">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            <!-- 维护计划1 -->
+                            <tr>
+                                <td class="px-3 py-4 whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        <span class="status-indicator bg-warning mr-2"></span>
+                                        <span>包装-01</span>
+                                    </div>
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    传送带轴承更换
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    2025-09-01
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap">
+                                    <span class="px-2 py-1 text-xs font-medium bg-warning/10 text-warning rounded-full">中风险</span>
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    待安排
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-right text-sm">
+                                    <button class="text-primary hover:text-primary/80 mr-3">详情</button>
+                                    <button class="text-gray-medium hover:text-gray-700">编辑</button>
+                                </td>
+                            </tr>
+                            
+                            <!-- 维护计划2 -->
+                            <tr>
+                                <td class="px-3 py-4 whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        <span class="status-indicator bg-primary mr-2"></span>
+                                        <span>CNC-01</span>
+                                    </div>
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    刀具校准与更换
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    2025-09-05
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap">
+                                    <span class="px-2 py-1 text-xs font-medium bg-primary/10 text-primary rounded-full">低风险</span>
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    已安排
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-right text-sm">
+                                    <button class="text-primary hover:text-primary/80 mr-3">详情</button>
+                                    <button class="text-gray-medium hover:text-gray-700">编辑</button>
+                                </td>
+                            </tr>
+                            
+                            <!-- 维护计划3 -->
+                            <tr>
+                                <td class="px-3 py-4 whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        <span class="status-indicator bg-danger mr-2"></span>
+                                        <span>冲压-02</span>
+                                    </div>
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    液压系统维修
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    立即
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap">
+                                    <span class="px-2 py-1 text-xs font-medium bg-danger/10 text-danger rounded-full">高风险</span>
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    处理中
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-right text-sm">
+                                    <button class="text-primary hover:text-primary/80 mr-3">详情</button>
+                                    <button class="text-gray-medium hover:text-gray-700">编辑</button>
+                                </td>
+                            </tr>
+                            
+                            <!-- 维护计划4 -->
+                            <tr>
+                                <td class="px-3 py-4 whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        <span class="status-indicator bg-primary mr-2"></span>
+                                        <span>组装-02</span>
+                                    </div>
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    传送带清洁与润滑
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    2025-09-07
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap">
+                                    <span class="px-2 py-1 text-xs font-medium bg-primary/10 text-primary rounded-full">低风险</span>
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    待安排
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-right text-sm">
+                                    <button class="text-primary hover:text-primary/80 mr-3">详情</button>
+                                    <button class="text-gray-medium hover:text-gray-700">编辑</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- 页脚 -->
+    <footer class="bg-white border-t border-gray-200 py-6 mt-12">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="flex items-center space-x-2 mb-4 md:mb-0">
+                    <div class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center text-white">
+                        <i class="fa fa-industry"></i>
+                    </div>
+                    <span class="font-bold text-primary">工业智联</span>
+                </div>
+                <p class="text-gray-medium text-sm">© 2025 工业智联 - 智能设备监控与维护平台 MVP</p>
+                <div class="flex space-x-4 mt-4 md:mt-0">
+                    <a href="#" class="text-gray-medium hover:text-primary transition-colors"><i class="fa fa-question-circle"></i> 帮助中心</a>
+                    <a href="#" class="text-gray-medium hover:text-primary transition-colors"><i class="fa fa-file-text-o"></i> 操作手册</a>
+                    <a href="#" class="text-gray-medium hover:text-primary transition-colors"><i class="fa fa-phone"></i> 技术支持</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <script>
+        // 初始化页面数据
+        document.addEventListener('DOMContentLoaded', function() {
+            // 模拟实时更新最后刷新时间
+            setInterval(function() {
+                document.getElementById('last-update').textContent = '刚刚';
+            }, 30000);
+            
+            // 刷新按钮功能
+            document.querySelector('button:has(.fa-refresh)').addEventListener('click', function() {
+                const button = this;
+                const originalText = button.innerHTML;
+                button.innerHTML = '<i class="fa fa-circle-o-notch fa-spin mr-2"></i><span>刷新中...</span>';
+                button.disabled = true;
+                
+                // 模拟数据刷新
+                setTimeout(function() {
+                    button.innerHTML = originalText;
+                    button.disabled = false;
+                    document.getElementById('last-update').textContent = '刚刚';
+                    
+                    // 显示刷新成功提示
+                    const notification = document.createElement('div');
+                    notification.className = 'fixed top-20 right-4 bg-secondary text-white px-4 py-2 rounded-lg shadow-lg z-50';
+                    notification.textContent = '数据已成功刷新';
+                    document.body.appendChild(notification);
+                    
+                    setTimeout(function() {
+                        notification.style.opacity = '0';
+                        notification.style.transition = 'opacity 0.5s ease';
+                        setTimeout(function() {
+                            document.body.removeChild(notification);
+                        }, 500);
+                    }, 2000);
+                }, 1500);
+            });
+            
+            // 模拟生产线状态图交互
+            const machineElements = document.querySelectorAll('.w-16.h-16');
+            machineElements.forEach(function(machine) {
+                machine.addEventListener('click', function() {
+                    const machineName = this.querySelector('span').textContent;
+                    alert(`查看 ${machineName} 的详细信息`);
+                });
+            });
+        });
+    </script>
+</body>
+</html>

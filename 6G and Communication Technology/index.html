@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>6G智联 - 下一代通信管理平台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/moment@2.29.4/moment.min.js"></script>
+    
+    <!-- 配置Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6C38FF',
+                        secondary: '#00B42A',
+                        info: '#165DFF',
+                        warning: '#FF7D00',
+                        danger: '#F53F3F',
+                        dark: '#1D2129',
+                        light: '#F2F3F5'
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .network-node {
+                transition: all 0.3s ease;
+            }
+            .network-node:hover {
+                transform: scale(1.1);
+                filter: brightness(1.2);
+            }
+            .pulse-animation {
+                animation: pulse 2s infinite;
+            }
+            @keyframes pulse {
+                0% { transform: scale(1); opacity: 1; }
+                50% { transform: scale(1.05); opacity: 0.8; }
+                100% { transform: scale(1); opacity: 1; }
+            }
+            .gradient-bg {
+                background: linear-gradient(135deg, #6C38FF 0%, #4A20E9 100%);
+            }
+        }
+    </style>
+</head>
+<body class="font-inter bg-gray-50 text-dark">
+    <!-- 顶部导航栏 -->
+    <header class="bg-white shadow-sm fixed w-full top-0 z-50 transition-all duration-300">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-between h-16">
+                <!-- 品牌标识 -->
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center">
+                        <div class="w-10 h-10 rounded-lg gradient-bg flex items-center justify-center text-white">
+                            <i class="fa fa-wifi text-xl"></i>
+                        </div>
+                        <span class="ml-3 text-xl font-bold text-primary">6G智联</span>
+                    </div>
+                    
+                    <!-- 导航链接 - 桌面版 -->
+                    <nav class="hidden md:ml-10 md:flex md:space-x-8">
+                        <a href="#dashboard" class="text-primary border-b-2 border-primary px-1 pt-1 font-medium">网络监控</a>
+                        <a href="#performance" class="text-gray-500 hover:text-primary px-1 pt-1 font-medium transition-colors">性能分析</a>
+                        <a href="#applications" class="text-gray-500 hover:text-primary px-1 pt-1 font-medium transition-colors">应用场景</a>
+                        <a href="#settings" class="text-gray-500 hover:text-primary px-1 pt-1 font-medium transition-colors">网络配置</a>
+                    </nav>
+                </div>
+                
+                <!-- 右侧工具栏 -->
+                <div class="flex items-center">
+                    <!-- 网络状态指示器 -->
+                    <div class="flex items-center mr-4">
+                        <span class="status-indicator bg-secondary inline-block mr-2"></span>
+                        <span class="text-sm font-medium">网络正常</span>
+                    </div>
+                    
+                    <!-- 用户菜单 -->
+                    <div class="ml-3 relative">
+                        <div>
+                            <button class="flex items-center max-w-xs rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
+                                <img class="h-8 w-8 rounded-full" src="https://picsum.photos/id/1012/200/200" alt="用户头像">
+                                <span class="ml-2 hidden md:block">李工程师</span>
+                                <i class="fa fa-chevron-down ml-1 text-xs hidden md:block"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- 移动端菜单按钮 -->
+                    <button type="button" class="ml-4 md:hidden inline-flex items-center justify-center p-2 rounded-md text-gray-500 hover:text-primary hover:bg-gray-100 focus:outline-none">
+                        <i class="fa fa-bars text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主内容区 -->
+    <main class="container mx-auto px-4 pt-24 pb-16">
+        <!-- 页面标题和状态 -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between mb-8">
+            <div>
+                <h1 class="text-[clamp(1.5rem,3vw,2rem)] font-bold">6G网络管理仪表盘</h1>
+                <p class="text-gray-500 mt-1">实时监控网络状态、性能指标与连接设备</p>
+            </div>
+            <div class="mt-4 md:mt-0 flex items-center space-x-3">
+                <div class="text-sm text-gray-500">
+                    系统时间: <span id="current-time"></span>
+                </div>
+                <button class="bg-primary text-white px-4 py-2 rounded-lg flex items-center hover:bg-primary/90 transition-colors">
+                    <i class="fa fa-refresh mr-2"></i>
+                    <span>刷新数据</span>
+                </button>
+            </div>
+        </div>
+        
+        <!-- 网络概览卡片 -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- 连接设备数 -->
+            <div class="bg-white rounded-xl p-6 shadow hover:shadow-lg transition-shadow">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-gray-500 text-sm">连接设备数</p>
+                        <h3 class="text-3xl font-bold mt-2 mb-1">128,547</h3>
+                        <p class="text-secondary text-xs flex items-center">
+                            <i class="fa fa-arrow-up mr-1"></i> 8.2% <span class="text-gray-500 ml-1">较昨日</span>
+                        </p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary pulse-animation">
+                        <i class="fa fa-microchip text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 平均下载速率 -->
+            <div class="bg-white rounded-xl p-6 shadow hover:shadow-lg transition-shadow">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-gray-500 text-sm">平均下载速率</p>
+                        <h3 class="text-3xl font-bold mt-2 mb-1">3.2 Gbps</h3>
+                        <p class="text-secondary text-xs flex items-center">
+                            <i class="fa fa-arrow-up mr-1"></i> 12.5% <span class="text-gray-500 ml-1">较昨日</span>
+                        </p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-info/10 flex items-center justify-center text-info">
+                        <i class="fa fa-download text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 网络延迟 -->
+            <div class="bg-white rounded-xl p-6 shadow hover:shadow-lg transition-shadow">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-gray-500 text-sm">网络延迟</p>
+                        <h3 class="text-3xl font-bold mt-2 mb-1">1.8 ms</h3>
+                        <p class="text-secondary text-xs flex items-center">
+                            <i class="fa fa-arrow-down mr-1"></i> 3.2% <span class="text-gray-500 ml-1">较昨日</span>
+                        </p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-warning/10 flex items-center justify-center text-warning">
+                        <i class="fa fa-clock-o text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 网络覆盖率 -->
+            <div class="bg-white rounded-xl p-6 shadow hover:shadow-lg transition-shadow">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-gray-500 text-sm">网络覆盖率</p>
+                        <h3 class="text-3xl font-bold mt-2 mb-1">98.7%</h3>
+                        <p class="text-gray-500 text-xs flex items-center">
+                            <i class="fa fa-minus mr-1"></i> 持平 <span class="ml-1">较昨日</span>
+                        </p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-secondary/10 flex items-center justify-center text-secondary">
+                        <i class="fa fa-signal text-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- 网络拓扑和性能趋势 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <!-- 6G网络拓扑图 -->
+            <div class="lg:col-span-2 bg-white rounded-xl p-6 shadow">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="font-bold text-lg">6G网络拓扑结构</h3>
+                    <div class="flex space-x-2">
+                        <button class="text-xs bg-primary text-white px-3 py-1 rounded-full">实时视图</button>
+                        <button class="text-xs bg-gray-100 text-gray-500 px-3 py-1 rounded-full hover:bg-gray-200 transition-colors">区域视图</button>
+                        <button class="text-xs bg-gray-100 text-gray-500 px-3 py-1 rounded-full hover:bg-gray-200 transition-colors">层级视图</button>
+                    </div>
+                </div>
+                
+                <!-- 网络拓扑可视化 -->
+                <div class="relative border border-gray-200 rounded-lg p-4 h-96 bg-gray-50 overflow-hidden">
+                    <!-- 核心节点 -->
+                    <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-20 h-20 rounded-full gradient-bg flex items-center justify-center text-white font-bold network-node z-10">
+                        核心网
+                    </div>
+                    
+                    <!-- 环绕核心节点的圆环 -->
+                    <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-64 h-64 rounded-full border-2 border-primary/20"></div>
+                    <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full border-2 border-primary/10"></div>
+                    <div class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-128 h-128 rounded-full border-2 border-primary/5"></div>
+                    
+                    <!-- 边缘计算节点 -->
+                    <div class="absolute top-1/4 left-1/2 transform -translate-x-1/2 w-16 h-16 rounded-full bg-info flex items-center justify-center text-white text-xs font-bold network-node z-10">
+                        边缘节点1
+                    </div>
+                    <div class="absolute top-3/4 left-1/4 transform -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-full bg-info flex items-center justify-center text-white text-xs font-bold network-node z-10">
+                        边缘节点2
+                    </div>
+                    <div class="absolute top-3/4 left-3/4 transform -translate-x-1/2 -translate-y-1/2 w-16 h-16 rounded-full bg-info flex items-center justify-center text-white text-xs font-bold network-node z-10">
+                        边缘节点3
+                    </div>
+                    
+                    <!-- 基站节点 -->
+                    <div class="absolute top-1/2 left-1/6 transform -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-primary/80 flex items-center justify-center text-white text-xs font-bold network-node z-10">
+                        基站A
+                    </div>
+                    <div class="absolute top-1/6 left-2/3 transform -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-primary/80 flex items-center justify-center text-white text-xs font-bold network-node z-10">
+                        基站B
+                    </div>
+                    <div class="absolute top-5/6 left-2/3 transform -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-primary/80 flex items-center justify-center text-white text-xs font-bold network-node z-10">
+                        基站C
+                    </div>
+                    <div class="absolute top-1/2 right-1/6 transform -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-warning flex items-center justify-center text-white text-xs font-bold network-node z-10">
+                        基站D
+                    </div>
+                    
+                    <!-- 卫星节点 -->
+                    <div class="absolute top-1/8 left-1/8 transform -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-secondary flex items-center justify-center text-white text-xs font-bold network-node z-10">
+                        卫星1
+                    </div>
+                    <div class="absolute top-1/8 right-1/8 transform -translate-x-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-secondary flex items-center justify-center text-white text-xs font-bold network-node z-10">
+                        卫星2
+                    </div>
+                    
+                    <!-- 连接线 -->
+                    <svg class="absolute inset-0 w-full h-full z-0" xmlns="http://www.w3.org/2000/svg">
+                        <!-- 核心到边缘 -->
+                        <line x1="50%" y1="50%" x2="50%" y2="25%" stroke="#6C38FF" stroke-width="2" stroke-dasharray="5,3" />
+                        <line x1="50%" y1="50%" x2="25%" y2="75%" stroke="#6C38FF" stroke-width="2" stroke-dasharray="5,3" />
+                        <line x1="50%" y1="50%" x2="75%" y2="75%" stroke="#6C38FF" stroke-width="2" stroke-dasharray="5,3" />
+                        
+                        <!-- 边缘到基站 -->
+                        <line x1="50%" y1="25%" x2="16.6%" y2="50%" stroke="#165DFF" stroke-width="1.5" />
+                        <line x1="50%" y1="25%" x2="66.6%" y2="16.6%" stroke="#165DFF" stroke-width="1.5" />
+                        <line x1="25%" y1="75%" x2="66.6%" y2="83.3%" stroke="#165DFF" stroke-width="1.5" />
+                        <line x1="75%" y1="75%" x2="83.3%" y2="50%" stroke="#165DFF" stroke-width="1.5" />
+                        
+                        <!-- 核心到卫星 -->
+                        <line x1="50%" y1="50%" x2="12.5%" y2="12.5%" stroke="#00B42A" stroke-width="1" stroke-dasharray="3,2" />
+                        <line x1="50%" y1="50%" x2="87.5%" y2="12.5%" stroke="#00B42A" stroke-width="1" stroke-dasharray="3,2" />
+                    </svg>
+                </div>
+            </div>
+            
+            <!-- 网络性能趋势 -->
+            <div class="bg-white rounded-xl p-6 shadow">
+                <h3 class="font-bold text-lg mb-6">网络性能趋势</h3>
+                
+                <div class="space-y-6">
+                    <!-- 下载速率趋势 -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-medium">下载速率 (Gbps)</span>
+                            <span class="text-sm font-bold text-primary">3.2</span>
+                        </div>
+                        <div class="h-24">
+                            <canvas id="speed-chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- 延迟趋势 -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-medium">网络延迟 (ms)</span>
+                            <span class="text-sm font-bold text-warning">1.8</span>
+                        </div>
+                        <div class="h-24">
+                            <canvas id="latency-chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- 连接数趋势 -->
+                    <div>
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="text-sm font-medium">连接设备数 (千)</span>
+                            <span class="text-sm font-bold text-secondary">128.5</span>
+                        </div>
+                        <div class="h-24">
+                            <canvas id="connections-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 应用场景和网络事件 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- 6G典型应用场景 -->
+            <div class="bg-white rounded-xl p-6 shadow">
+                <h3 class="font-bold text-lg mb-6">6G典型应用场景</h3>
+                
+                <div class="space-y-4">
+                    <!-- 场景1 -->
+                    <div class="border border-gray-200 rounded-lg p-4 hover:border-primary transition-colors cursor-pointer">
+                        <div class="flex items-start">
+                            <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary flex-shrink-0">
+                                <i class="fa fa-heartbeat"></i>
+                            </div>
+                            <div class="ml-3">
+                                <h4 class="font-medium">远程精准医疗</h4>
+                                <p class="text-sm text-gray-500 mt-1">支持4K/8K手术直播与远程操控，延迟<10ms</p>
+                                <div class="mt-2 flex items-center text-xs">
+                                    <span class="bg-secondary/10 text-secondary px-2 py-0.5 rounded-full">低延迟</span>
+                                    <span class="bg-info/10 text-info px-2 py-0.5 rounded-full ml-2">高可靠</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 场景2 -->
+                    <div class="border border-gray-200 rounded-lg p-4 hover:border-primary transition-colors cursor-pointer">
+                        <div class="flex items-start">
+                            <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary flex-shrink-0">
+                                <i class="fa fa-car"></i>
+                            </div>
+                            <div class="ml-3">
+                                <h4 class="font-medium">智能交通系统</h4>
+                                <p class="text-sm text-gray-500 mt-1">支持百万级设备同时连接，实现车路协同</p>
+                                <div class="mt-2 flex items-center text-xs">
+                                    <span class="bg-warning/10 text-warning px-2 py-0.5 rounded-full">广连接</span>
+                                    <span class="bg-secondary/10 text-secondary px-2 py-0.5 rounded-full ml-2">低功耗</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 场景3 -->
+                    <div class="border border-gray-200 rounded-lg p-4 hover:border-primary transition-colors cursor-pointer">
+                        <div class="flex items-start">
+                            <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary flex-shrink-0">
+                                <i class="fa fa-vr-cardboard"></i>
+                            </div>
+                            <div class="ml-3">
+                                <h4 class="font-medium">沉浸式XR体验</h4>
+                                <p class="text-sm text-gray-500 mt-1">8K/16K超高清视频传输，3.2Gbps以上速率</p>
+                                <div class="mt-2 flex items-center text-xs">
+                                    <span class="bg-info/10 text-info px-2 py-0.5 rounded-full">高速率</span>
+                                    <span class="bg-primary/10 text-primary px-2 py-0.5 rounded-full ml-2">大带宽</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 场景4 -->
+                    <div class="border border-gray-200 rounded-lg p-4 hover:border-primary transition-colors cursor-pointer">
+                        <div class="flex items-start">
+                            <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary flex-shrink-0">
+                                <i class="fa fa-industry"></i>
+                            </div>
+                            <div class="ml-3">
+                                <h4 class="font-medium">工业元宇宙</h4>
+                                <p class="text-sm text-gray-500 mt-1">支持数字孪生实时交互与远程控制</p>
+                                <div class="mt-2 flex items-center text-xs">
+                                    <span class="bg-secondary/10 text-secondary px-2 py-0.5 rounded-full">低延迟</span>
+                                    <span class="bg-warning/10 text-warning px-2 py-0.5 rounded-full ml-2">广连接</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 网络事件和告警 -->
+            <div class="lg:col-span-2 bg-white rounded-xl p-6 shadow">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="font-bold text-lg">网络事件与告警</h3>
+                    <div class="flex space-x-2">
+                        <button class="text-xs bg-primary text-white px-3 py-1 rounded-full">全部</button>
+                        <button class="text-xs bg-gray-100 text-gray-500 px-3 py-1 rounded-full hover:bg-gray-200 transition-colors">告警</button>
+                        <button class="text-xs bg-gray-100 text-gray-500 px-3 py-1 rounded-full hover:bg-gray-200 transition-colors">事件</button>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead>
+                            <tr>
+                                <th class="px-3 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider rounded-tl-lg">时间</th>
+                                <th class="px-3 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">事件类型</th>
+                                <th class="px-3 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">位置/节点</th>
+                                <th class="px-3 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">描述</th>
+                                <th class="px-3 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">状态</th>
+                                <th class="px-3 py-3 bg-gray-50 text-right text-xs font-medium text-gray-500 uppercase tracking-wider rounded-tr-lg">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            <!-- 事件1 -->
+                            <tr>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    09:42:15
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap">
+                                    <span class="px-2 py-1 text-xs font-medium bg-danger/10 text-danger rounded-full">告警</span>
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    基站D
+                                </td>
+                                <td class="px-3 py-4 text-sm">
+                                    信号强度下降15%，可能影响周边用户体验
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    <span class="text-warning">处理中</span>
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-right text-sm">
+                                    <button class="text-primary hover:text-primary/80 mr-3">详情</button>
+                                    <button class="text-gray-500 hover:text-gray-700">处理</button>
+                                </td>
+                            </tr>
+                            
+                            <!-- 事件2 -->
+                            <tr>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    08:15:32
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap">
+                                    <span class="px-2 py-1 text-xs font-medium bg-info/10 text-info rounded-full">事件</span>
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    边缘节点1
+                                </td>
+                                <td class="px-3 py-4 text-sm">
+                                    完成软件版本更新，新增AI流量调度功能
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    <span class="text-secondary">已完成</span>
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-right text-sm">
+                                    <button class="text-primary hover:text-primary/80 mr-3">详情</button>
+                                    <button class="text-gray-500 hover:text-gray-700">日志</button>
+                                </td>
+                            </tr>
+                            
+                            <!-- 事件3 -->
+                            <tr>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    07:30:05
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap">
+                                    <span class="px-2 py-1 text-xs font-medium bg-warning/10 text-warning rounded-full">预警</span>
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    核心网区域
+                                </td>
+                                <td class="px-3 py-4 text-sm">
+                                    早高峰流量预计将增长30%，建议启用负载均衡
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    <span class="text-secondary">已处理</span>
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-right text-sm">
+                                    <button class="text-primary hover:text-primary/80 mr-3">详情</button>
+                                    <button class="text-gray-500 hover:text-gray-700">查看策略</button>
+                                </td>
+                            </tr>
+                            
+                            <!-- 事件4 -->
+                            <tr>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    06:12:48
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap">
+                                    <span class="px-2 py-1 text-xs font-medium bg-info/10 text-info rounded-full">事件</span>
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    卫星1
+                                </td>
+                                <td class="px-3 py-4 text-sm">
+                                    完成与边缘节点2的切换，通信正常
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-sm">
+                                    <span class="text-secondary">已完成</span>
+                                </td>
+                                <td class="px-3 py-4 whitespace-nowrap text-right text-sm">
+                                    <button class="text-primary hover:text-primary/80 mr-3">详情</button>
+                                    <button class="text-gray-500 hover:text-gray-700">日志</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- 页脚 -->
+    <footer class="bg-white border-t border-gray-200 py-6 mt-12">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="flex items-center space-x-2 mb-4 md:mb-0">
+                    <div class="w-8 h-8 rounded-lg gradient-bg flex items-center justify-center text-white">
+                        <i class="fa fa-wifi"></i>
+                    </div>
+                    <span class="font-bold text-primary">6G智联</span>
+                </div>
+                <p class="text-gray-500 text-sm">© 2025 6G智联 - 下一代通信管理平台 MVP</p>
+                <div class="flex space-x-4 mt-4 md:mt-0">
+                    <a href="#" class="text-gray-500 hover:text-primary transition-colors"><i class="fa fa-question-circle"></i> 帮助中心</a>
+                    <a href="#" class="text-gray-500 hover:text-primary transition-colors"><i class="fa fa-file-text-o"></i> 技术文档</a>
+                    <a href="#" class="text-gray-500 hover:text-primary transition-colors"><i class="fa fa-envelope-o"></i> 联系我们</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <script>
+        // 更新当前时间
+        function updateCurrentTime() {
+            const now = new Date();
+            document.getElementById('current-time').textContent = now.toLocaleTimeString();
+        }
+        
+        // 初始化时更新时间并设置定时器
+        updateCurrentTime();
+        setInterval(updateCurrentTime, 1000);
+        
+        // 初始化图表
+        function initChart(id, data, color, labels) {
+            const ctx = document.getElementById(id).getContext('2d');
+            return new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels || ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00', '现在'],
+                    datasets: [{
+                        data: data,
+                        borderColor: color,
+                        backgroundColor: color + '10',
+                        borderWidth: 2,
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 3,
+                        pointBackgroundColor: color
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            display: false
+                        },
+                        y: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+        
+        // 初始化性能趋势图表
+        document.addEventListener('DOMContentLoaded', function() {
+            initChart('speed-chart', [1.8, 1.5, 2.1, 2.8, 3.0, 3.1, 3.2], '#165DFF');
+            initChart('latency-chart', [3.2, 3.5, 2.8, 2.1, 1.9, 1.8, 1.8], '#FF7D00');
+            initChart('connections-chart', [95, 82, 98, 110, 120, 125, 128.5], '#00B42A');
+            
+            // 网络节点交互
+            const networkNodes = document.querySelectorAll('.network-node');
+            networkNodes.forEach(node => {
+                node.addEventListener('click', function() {
+                    const nodeName = this.textContent.trim();
+                    alert(`查看 ${nodeName} 的详细状态和性能数据`);
+                });
+            });
+            
+            // 应用场景卡片交互
+            const scenarioCards = document.querySelectorAll('.border.border-gray-200.rounded-lg.p-4');
+            scenarioCards.forEach(card => {
+                card.addEventListener('click', function() {
+                    const scenarioName = this.querySelector('h4').textContent;
+                    alert(`查看 ${scenarioName} 的详细网络配置和性能指标`);
+                });
+            });
+            
+            // 刷新按钮功能
+            document.querySelector('button:has(.fa-refresh)').addEventListener('click', function() {
+                const button = this;
+                const originalText = button.innerHTML;
+                button.innerHTML = '<i class="fa fa-circle-o-notch fa-spin mr-2"></i><span>刷新中...</span>';
+                button.disabled = true;
+                
+                // 模拟数据刷新
+                setTimeout(function() {
+                    button.innerHTML = originalText;
+                    button.disabled = false;
+                    
+                    // 显示刷新成功提示
+                    const notification = document.createElement('div');
+                    notification.className = 'fixed top-20 right-4 bg-secondary text-white px-4 py-2 rounded-lg shadow-lg z-50';
+                    notification.textContent = '网络数据已成功刷新';
+                    document.body.appendChild(notification);
+                    
+                    setTimeout(function() {
+                        notification.style.opacity = '0';
+                        notification.style.transition = 'opacity 0.5s ease';
+                        setTimeout(function() {
+                            document.body.removeChild(notification);
+                        }, 500);
+                    }, 2000);
+                }, 1500);
+            });
+        });
+    </script>
+</body>
+</html>
